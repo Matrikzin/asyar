@@ -43,12 +43,29 @@ export function registerBuild(program: Command) {
     });
 }
 
+/**
+ * Resolve the local vite binary as a shell-safe command string.
+ *
+ * `runViteBuild` spawns with `shell: true`, so the command reaches cmd.exe or
+ * sh as a raw string and is split on whitespace. An unquoted path containing a
+ * space — `C:\Users\me\My Projects\ext` on Windows, `/Users/me/My Projects/ext`
+ * on macOS — arrives as two words and the build dies with a "not recognized"
+ * or "No such file" error. Quoting keeps it a single argument on both shells;
+ * Windows forbids `"` in paths, and POSIX double quotes preserve spaces.
+ */
+export function resolveViteBin(cwd: string): string {
+  return `"${path.join(cwd, 'node_modules', '.bin', 'vite')}"`;
+}
+
 export async function runViteBuild(cwd: string): Promise<void> {
   const spinner = ora('Building extension...').start();
 
   return new Promise((resolve, reject) => {
-    const viteBin = path.join(cwd, 'node_modules', '.bin', 'vite');
-    const child = spawn(viteBin, ['build', '--base', './'], { cwd, stdio: 'pipe', shell: true });
+    const child = spawn(resolveViteBin(cwd), ['build', '--base', './'], {
+      cwd,
+      stdio: 'pipe',
+      shell: true,
+    });
 
     let output = '';
     child.stdout.on('data', (d) => {

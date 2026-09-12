@@ -36,7 +36,7 @@ const tsOnlyKinds = [
 
 for (const path of sources) {
   const text = readFileSync(path, 'utf8');
-  const blockMatch = text.match(/fn kind\(&self\) -> &'static str \{[\s\S]*?\n\s*\}\n\s*\}/);
+  const blockMatch = text.match(/fn kind\(&self\) -> &'static str \{[\s\S]*?\r?\n\s*\}\r?\n\s*\}/);
   if (!blockMatch) continue;
   for (const m of blockMatch[0].matchAll(kindRegex)) {
     harvested.add(m[1]);

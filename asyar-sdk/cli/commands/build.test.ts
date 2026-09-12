@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { verifyBuildOutput } from './build';
+import { verifyBuildOutput, resolveViteBin } from './build';
 
 describe('verifyBuildOutput', () => {
   let cwd: string;
@@ -87,5 +87,24 @@ describe('verifyBuildOutput', () => {
   it('accepts legacy single-entry layouts without a manifest', () => {
     writeDist('index.html');
     expect(() => verifyBuildOutput(cwd)).not.toThrow();
+  });
+});
+
+describe('resolveViteBin', () => {
+  it('quotes the binary so a path with spaces survives the shell', () => {
+    const cwd = path.join('/tmp', 'My Projects', 'ext');
+    const resolved = resolveViteBin(cwd);
+
+    expect(resolved.startsWith('"')).toBe(true);
+    expect(resolved.endsWith('"')).toBe(true);
+    // Unquoted, `shell: true` splits at the space and the build fails with
+    // "'/tmp/My' is not recognized" (cmd.exe) or "No such file" (sh).
+    expect(resolved).toBe(`"${path.join(cwd, 'node_modules', '.bin', 'vite')}"`);
+  });
+
+  it('points at the project-local vite binary', () => {
+    const resolved = resolveViteBin('/srv/app');
+
+    expect(resolved).toContain(path.join('node_modules', '.bin', 'vite'));
   });
 });
